@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Programme JARVIS</title>
+<style>
+:root{
+  --bg:#0b1220; --panel:#131c2e; --panel2:#1a2540; --line:#26324d; --text:#e8edf7; --muted:#8e9bb5;
+  --accent:#4cc9f0; --travail:#4f8cff; --jeu:#b05cff; --pause:#2ec4a0; --nuit:#29324a; --cours:#e0a63a;
+  --danger:#ff6b6b; --ok:#3ddc84; --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 24px) max(16px,env(safe-area-inset-left))}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.logo{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#bff3ff 0 18%,var(--accent) 19% 34%,transparent 35%),radial-gradient(circle,transparent 52%,var(--accent) 53% 58%,transparent 59%);box-shadow:0 0 18px #4cc9f088;flex:none}
+header h1{font-size:22px;margin:0;letter-spacing:.5px}
+header .date{color:var(--muted);font-size:14px}
+header .sp{flex:1}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px}
+button:active{transform:scale(.98)}
+button.primary{background:linear-gradient(135deg,#2a7de1,#4cc9f0);border:none;color:#04121f;font-weight:700}
+button.icon{width:48px;padding:0;font-size:22px}
+button.mic.on{background:var(--danger);border-color:var(--danger);animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #ff6b6b33}}
+button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:820px){.grid{grid-template-columns:1.25fr 1fr}.full{grid-column:1/-1}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h2{font-size:15px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 12px}
+.countdown .now{color:var(--muted);font-size:14px}
+.countdown .big{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px;margin:2px 0}
+.countdown .next{font-size:18px}
+.msg{border-left:3px solid var(--accent);padding:8px 12px;background:#4cc9f010;border-radius:8px;margin-top:12px;font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.banner{padding:10px 12px;border-radius:10px;margin-top:10px;font-size:14px;display:none}
+.banner.err{display:block;background:#ff6b6b1a;border:1px solid #ff6b6b66}
+.banner.info{display:block;background:#4cc9f014;border:1px solid #4cc9f055}
+.banner.ok{display:block;background:#3ddc8414;border:1px solid #3ddc8455}
+.frise{position:relative;height:56px;border-radius:12px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(90deg,#0a1024 0%,#0a1024 27%,#3a4f86 31%,#7fb3e8 38%,#9fd0ff 50%,#7fb3e8 64%,#c9733f 71%,#3a2f5c 75%,#0a1024 80%,#0a1024 100%)}
+.frise .b{position:absolute;top:10px;bottom:10px;border-radius:6px;opacity:.95;border:1px solid #0006}
+.frise .nowline{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff}
+.ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.t-travail{background:var(--travail)}.t-jeu{background:var(--jeu)}.t-pause{background:var(--pause)}.t-nuit{background:var(--nuit)}.t-cours{background:var(--cours)}
+.totaux{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.tot{background:var(--panel2);border-radius:12px;padding:10px;text-align:center}
+.tot b{display:block;font-size:22px}.tot span{color:var(--muted);font-size:13px}
+.liste{list-style:none;margin:0;padding:0}
+.liste li{display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--line)}
+.liste li:last-child{border-bottom:none}
+.liste li.passe{opacity:.5}
+.liste li.encours{background:#4cc9f012;border-radius:10px;outline:1px solid #4cc9f055}
+.liste .h{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;width:98px;flex:none}
+.liste .bar{width:6px;align-self:stretch;border-radius:3px;flex:none}
+.liste .txt{flex:1;min-width:0}
+.liste .txt small{display:block;color:var(--muted);font-size:13px}
+.liste li.fait .txt b{text-decoration:line-through;opacity:.7}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--ok);flex:none}
+.lock{font-size:13px;padding:4px 8px;border-radius:8px;background:#ff6b6b22;color:#ffb3b3;white-space:nowrap}
+.unlock{font-size:13px;padding:4px 8px;border-radius:8px;background:#3ddc8422;color:#9ff0c0;white-space:nowrap}
+.exam{background:var(--panel2);border-radius:12px;padding:12px;margin-bottom:10px}
+.exam .top{display:flex;align-items:center;gap:10px}
+.exam .j{font-size:22px;font-weight:800;min-width:64px;text-align:center;border-radius:10px;padding:4px 8px;background:#4f8cff33}
+.exam .j.urg{background:#ff6b6b33;color:#ffc2c2}
+.exam .t{flex:1}.exam .t small{color:var(--muted);display:block}
+.exam ul{list-style:none;padding:0;margin:8px 0 0}
+.exam li{display:flex;align-items:center;gap:10px;padding:4px 0}
+.exam li.ok span{text-decoration:line-through;opacity:.6}
+.row{display:flex;gap:8px;margin-top:8px}
+input[type=text],input[type=date],input[type=time],input[type=password],select,textarea{font:inherit;color:var(--text);background:#0e1626;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:70px}
+.x{background:none;border:none;color:var(--muted);min-height:32px;padding:4px 8px}
+.chat{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.chat .m{padding:8px 10px;border-radius:10px;font-size:15px;max-width:90%}
+.chat .u{align-self:flex-end;background:#2a7de133}
+.chat .j{align-self:flex-start;background:#4cc9f014;border:1px solid #4cc9f033}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;z-index:10}
+.modal.open{display:flex}
+.modal .card{max-width:640px;width:100%;margin-top:env(safe-area-inset-top)}
+.field{margin-bottom:12px}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{color:var(--muted);font-size:13px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.vide{color:var(--muted);text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true"></div>
+    <div><h1>JARVIS</h1><div class="date" id="date"></div></div>
+    <div class="sp"></div>
+    <button class="icon mic" id="btnMic" title="Parler à JARVIS" aria-label="Parler à JARVIS">🎙️</button>
+    <button class="icon" id="btnReglages" title="Réglages" aria-label="Réglages">⚙️</button>
+  </header>
+
+  <div class="grid">
+    <section class="card countdown full" id="cdCard">
+      <div class="now" id="cdNow">—</div>
+      <div class="big" id="cdBig">--:--:--</div>
+      <div class="next" id="cdNext"></div>
+      <div class="msg" id="jarvisMsg" style="display:none"></div>
+      <div class="actions">
+        <button class="primary" id="btnGenerer">✨ Demander à JARVIS le programme d'aujourd'hui</button>
+        <button id="btnRetard">⏱️ J'ai du retard +15 min</button>
+        <button id="btnAlertes">🔔 Activer les alertes</button>
+      </div>
+      <div class="banner" id="banner"></div>
+    </section>
+
+    <section class="card full">
+      <h2>Ma journée</h2>
+      <div class="frise" id="frise"></div>
+      <div class="ticks"><span>0h</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span><span>24h</span></div>
+      <div class="legend">
+        <span><i class="dot t-travail"></i>Travail</span><span><i class="dot t-jeu"></i>Jeu</span>
+        <span><i class="dot t-pause"></i>Pause / repas</span><span><i class="dot t-cours"></i>Cours</span><span><i class="dot t-nuit"></i>Nuit</span>
+      </div>
+      <div class="totaux">
+        <div class="tot"><b id="totTravail">0h00</b><span>Travail</span></div>
+        <div class="tot"><b id="totJeu">0h00</b><span>Jeu</span></div>
+        <div class="tot"><b id="totCoucher">23h00</b><span>Coucher</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Heure par heure</h2>
+      <ul class="liste" id="liste"></ul>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <section class="card">
+        <h2>Examens de la semaine</h2>
+        <div id="examens"></div>
+        <details>
+          <summary class="hint" style="cursor:pointer;padding:6px 0">➕ Ajouter un examen / oral</summary>
+          <div class="field"><input type="text" id="exMatiere" placeholder="Matière (ex. Maths)"></div>
+          <div class="two">
+            <select id="exType"><option value="examen">Examen</option><option value="oral">Oral</option><option value="contrôle">Contrôle</option></select>
+            <input type="date" id="exDate">
+          </div>
+          <div class="row"><button id="btnAjoutExam" style="width:100%">Ajouter</button></div>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>Parler à JARVIS</h2>
+        <div class="chat" id="chat"></div>
+        <form class="row" id="formCmd">
+          <input type="text" id="cmd" placeholder="« Ajoute une pause à 17h »" autocomplete="off">
+          <button type="submit">Envoyer</button>
+        </form>
+        <div class="hint" style="margin-top:6px">Ou touchez 🎙️ et parlez.</div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="card">
+    <h2>Réglages</h2>
+    <div class="field"><label>Fournisseur d'IA</label>
+      <select id="sProvider"><option value="gemini">Google Gemini (gratuit, recommandé)</option><option value="ollama">Ollama (ordinateur local)</option></select></div>
+    <div id="boxGemini">
+      <div class="field"><label>Clé API Gemini (stockée uniquement sur cet appareil)</label>
+        <input type="password" id="sApiKey" placeholder="AIza…" autocomplete="off"></div>
+      <div class="field"><label>Modèle</label><input type="text" id="sModel" placeholder="gemini-flash-latest"></div>
+    </div>
+    <div id="boxOllama">
+      <div class="two">
+        <div class="field"><label>Adresse Ollama</label><input type="text" id="sOllamaUrl"></div>
+        <div class="field"><label>Modèle Ollama</label><input type="text" id="sOllamaModel"></div>
+      </div>
+    </div>
+    <div class="field"><label>Nom utilisé par JARVIS</label><input type="text" id="sNom"></div>
+    <div class="two">
+      <div class="field"><label>Réveil</label><input type="time" id="sReveil"></div>
+      <div class="field"><label>Coucher</label><input type="time" id="sCoucher"></div>
+      <div class="field"><label>Déjeuner</label><input type="time" id="sDejeuner"></div>
+      <div class="field"><label>Dîner</label><input type="time" id="sDiner"></div>
+      <div class="field"><label>Jeu : début habituel</label><input type="time" id="sJeuDebut"></div>
+      <div class="field"><label>Jeu : fin habituelle</label><input type="time" id="sJeuFin"></div>
+    </div>
+    <div class="field"><label>Jeux</label><input type="text" id="sJeux"></div>
+    <div class="field"><label>Horaires de cours (ex. 08:30-12:30, 14:30-16:30 — vide = pas cours)</label>
+      <div id="sCours"></div></div>
+    <div class="field"><label>Autres règles pour JARVIS</label><textarea id="sRegles" placeholder="ex. Sport le samedi matin"></textarea></div>
+    <div class="field"><label><input type="checkbox" id="sVoix" style="width:20px;height:20px;vertical-align:-4px"> JARVIS parle à voix haute</label></div>
+    <div class="actions">
+      <button class="primary" id="btnSave">Enregistrer</button>
+      <button id="btnTestIA">Tester la connexion</button>
+      <button id="btnSecours">Programme de secours (sans IA)</button>
+      <button id="btnClose">Fermer</button>
+    </div>
+    <div class="banner" id="bannerReglages"></div>
+    <p class="hint">La clé n'est jamais envoyée ailleurs que chez Google. Aide : voir le README du dossier <code>jarvis/</code>.</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ====================== Stockage local ====================== */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('jarvis.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('jarvis.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const TYPES = ['travail','jeu','pause','cours'];
+const DEFAUT_REGLAGES = {
+  provider: 'gemini', apiKey: '', model: 'gemini-flash-latest',
+  ollamaUrl: 'http://localhost:11434', ollamaModel: 'llama3.1',
+  nom: 'Monsieur Othmane', reveil: '07:30', coucher: '23:00', dejeuner: '13:00', diner: '20:00',
+  jeuDebut: '21:00', jeuFin: '22:30', jeux: 'Rocket League, Fortnite',
+  cours: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, regles: '', voix: true, alertes: false
+};
+const DEFAUT_EXAMENS = [
+  { id: 'e1', matiere: 'Histoire-géo', type: 'oral', date: '2026-12-14', lecons: [] },
+  { id: 'e2', matiere: 'Éducation islamique', type: 'examen', date: '2026-12-14', lecons: [] }
+];
+let S = Object.assign({}, DEFAUT_REGLAGES, LS.get('reglages', {}));
+let EXAMS = LS.get('examens', null) || DEFAUT_EXAMENS;
+let PROG = LS.get('programme', null);        // {date, message, blocs:[], fait:{}, source}
+let HIST = LS.get('historique', {});          // date -> programme archivé
+let CHAT = LS.get('chat', []);
+const sauver = () => { LS.set('reglages', S); LS.set('examens', EXAMS); LS.set('programme', PROG); LS.set('historique', HIST); LS.set('chat', CHAT.slice(-30)); };
+
+/* ====================== Temps ====================== */
+const pad = n => String(n).padStart(2, '0');
+const cleJour = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const aujourdhui = () => cleJour(new Date());
+const hier = () => { const d = new Date(); d.setDate(d.getDate() - 1); return cleJour(d); };
+const toMin = h => { const [a, b] = String(h).split(':').map(Number); return a * 60 + b; };
+const fromMin = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+const maintenantMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+const duree = m => Math.floor(m / 60) + 'h' + pad(Math.round(m % 60));
+const hFmt = h => h.replace(':', 'h');
+const parseDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const joursRestants = s => Math.round((parseDate(s) - parseDate(aujourdhui())) / 86400000);
+const dateLongue = s => { const d = parseDate(s); return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()]; };
+const HEURE_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+function coursDuJour(dateStr) {
+  const txt = (S.cours || {})[parseDate(dateStr).getDay()] || '';
+  return txt.split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => {
+    const m = x.match(/(\d{1,2})[:h](\d{2})\s*[-–à]\s*(\d{1,2})[:h](\d{2})/);
+    return m ? { debut: pad(m[1]) + ':' + m[2], fin: pad(m[3]) + ':' + m[4] } : null;
+  }).filter(Boolean);
+}
+
+/* ====================== Validation du format ====================== */
+// Format d'un programme : {"message": str, "blocs": [{"debut":"HH:MM","fin":"HH:MM","type":"travail|jeu|pause|cours","titre":str,"detail":str}]}
+function validerProgramme(p) {
+  const e = [];
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return ['la réponse doit être un objet JSON'];
+  if (!Array.isArray(p.blocs) || !p.blocs.length) return ['"blocs" doit être un tableau non vide'];
+  const coucher = toMin(S.coucher);
+  p.blocs.forEach((b, i) => {
+    const n = 'bloc ' + (i + 1);
+    if (!b || typeof b !== 'object') { e.push(n + ' n’est pas un objet'); return; }
+    if (!HEURE_RE.test(b.debut || '')) e.push(n + ' : "debut" doit être au format HH:MM');
+    if (!HEURE_RE.test(b.fin || '')) e.push(n + ' : "fin" doit être au format HH:MM');
+    if (!TYPES.includes(b.type)) e.push(n + ' : "type" doit être travail, jeu, pause ou cours');
+    if (typeof b.titre !== 'string' || !b.titre.trim()) e.push(n + ' : "titre" manquant');
+    if (b.detail != null && typeof b.detail !== 'string') e.push(n + ' : "detail" doit être une chaîne');
+    if (HEURE_RE.test(b.debut || '') && HEURE_RE.test(b.fin || '')) {
+      if (toMin(b.debut) >= toMin(b.fin)) e.push(n + ' : "debut" doit précéder "fin"');
+      if (toMin(b.fin) > coucher) e.push(n + ' : finit après le coucher (' + S.coucher + ')');
+    }
+  });
+  if (e.length) return e;
+  const tri = p.blocs.slice().sort((a, b) => toMin(a.debut) - toMin(b.debut));
+  for (let i = 1; i < tri.length; i++)
+    if (toMin(tri[i].debut) < toMin(tri[i - 1].fin)) e.push('chevauchement entre "' + tri[i - 1].titre + '" et "' + tri[i].titre + '"');
+  const finTravail = Math.max(-1, ...tri.filter(b => b.type === 'travail').map(b => toMin(b.fin)));
+  tri.filter(b => b.type === 'jeu').forEach(b => { if (toMin(b.debut) < finTravail) e.push('le jeu "' + b.titre + '" commence avant la fin des blocs de travail'); });
+  return e;
+}
+function validerExamens(l) {
+  if (!Array.isArray(l)) return ['"examens" doit être un tableau'];
+  const e = [];
+  l.forEach((x, i) => {
+    if (!x || typeof x.matiere !== 'string' || !x.matiere.trim()) e.push('examen ' + (i + 1) + ' : "matiere" manquante');
+    if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.date || '')) e.push('examen ' + (i + 1) + ' : "date" doit être AAAA-MM-JJ');
+    if (x && x.lecons != null && !Array.isArray(x.lecons)) e.push('examen ' + (i + 1) + ' : "lecons" doit être un tableau');
+  });
+  return e;
+}
+// Construit le programme stocké en gardant les cases cochées des blocs qui existent encore.
+function appliquerProgramme(p, source, ancien) {
+  const anciens = ancien && ancien.date === aujourdhui() ? ancien : null;
+  const pris = new Set();
+  const blocs = p.blocs.map(b => {
+    let id = b.id && anciens && anciens.blocs.some(x => x.id === String(b.id)) ? String(b.id) : null;
+    if (!id && anciens) {   // nouveau programme du même jour : un bloc de même type et même titre reste coché
+      const m = anciens.blocs.find(x => !pris.has(x.id) && x.type === b.type && x.titre === b.titre.trim());
+      if (m) id = m.id;
+    }
+    if (!id || pris.has(id)) id = uid();
+    pris.add(id);
+    return { id, debut: b.debut, fin: b.fin, type: b.type, titre: b.titre.trim(), detail: (b.detail || '').trim() };
+  }).sort((a, b) => toMin(a.debut) - toMin(b.debut));
+  const fait = {};
+  if (anciens) blocs.forEach(b => { if (anciens.fait[b.id]) fait[b.id] = true; });
+  if (PROG && PROG.date !== aujourdhui()) HIST[PROG.date] = PROG;
+  Object.keys(HIST).sort().slice(0, -14).forEach(k => delete HIST[k]);
+  PROG = { date: aujourdhui(), message: (p.message || '').trim(), blocs, fait, source, genereA: new Date().toISOString() };
+  sauver();
+}
+function appliquerExamens(l) {
+  EXAMS = l.map(x => {
+    const old = EXAMS.find(o => o.matiere.toLowerCase() === x.matiere.toLowerCase());
+    const lecons = (x.lecons || []).map(t => typeof t === 'string' ? t : (t && t.texte) || '').filter(Boolean).map(t => {
+      const ol = old && old.lecons.find(z => z.texte.toLowerCase() === t.toLowerCase());
+      return { texte: t, fait: !!(ol && ol.fait) };
+    });
+    return { id: old ? old.id : uid(), matiere: x.matiere.trim(), type: x.type || 'examen', date: x.date, lecons };
+  });
+  sauver();
+}
+
+/* ====================== Contexte envoyé à l'IA ====================== */
+function intensite(j) { return j <= 1 ? 4 : j <= 3 ? 3 : j <= 7 ? 2 : 1; }
+function examensAVenir() { return EXAMS.filter(x => joursRestants(x.date) >= 0).sort((a, b) => a.date.localeCompare(b.date)); }
+function texteExamens() {
+  const l = examensAVenir();
+  if (!l.length) return '- Aucun examen prévu.';
+  return l.map(x => {
+    const j = joursRestants(x.date);
+    const quand = j === 0 ? "AUJOURD'HUI" : j === 1 ? 'DEMAIN' : 'dans ' + j + ' jours';
+    const af = x.lecons.filter(z => !z.fait).map(z => z.texte), ok = x.lecons.filter(z => z.fait).map(z => z.texte);
+    return '- ' + x.type + ' de ' + x.matiere + ' : ' + dateLongue(x.date) + ' (' + quand + ') → au moins ' + intensite(j) + ' bloc(s) de révision aujourd’hui.' +
+      ' Leçons à réviser : ' + (af.length ? af.join(' ; ') : 'non précisées (révision générale)') + '.' + (ok.length ? ' Déjà révisées : ' + ok.join(' ; ') + '.' : '');
+  }).join('\n');
+}
+function texteHier() {
+  const k = hier(), p = (PROG && PROG.date === k) ? PROG : HIST[k];
+  if (!p) return "Pas de données pour hier.";
+  const tr = p.blocs.filter(b => b.type === 'travail');
+  const faits = tr.filter(b => p.fait[b.id]).map(b => b.titre), non = tr.filter(b => !p.fait[b.id]).map(b => b.titre);
+  return 'Blocs de travail cochés hier : ' + faits.length + '/' + tr.length + '.' + (faits.length ? ' Faits : ' + faits.join(' ; ') + '.' : '') +
+    (non.length ? ' NON faits (à rattraper en priorité) : ' + non.join(' ; ') + '.' : '');
+}
+function texteRegles(date) {
+  const c = coursDuJour(date);
+  return [
+    '- Réveil ' + S.reveil + ', coucher ' + S.coucher + ' : aucun bloc ne doit finir après ' + S.coucher + '.',
+    '- Repas : déjeuner vers ' + S.dejeuner + ', dîner vers ' + S.diner + ' (blocs "pause" de 30 à 45 min, titres "Déjeuner" et "Dîner").',
+    c.length ? '- Cours aujourd’hui (blocs "cours" aux horaires exacts) : ' + c.map(x => x.debut + '-' + x.fin).join(', ') + '.' : '- Pas de cours aujourd’hui.',
+    '- Jeux (' + S.jeux + ') UNIQUEMENT après le dernier bloc de travail. Créneau habituel de jeu : ' + S.jeuDebut + '-' + S.jeuFin + '.',
+    '- Blocs de travail de 30 à 60 min, avec une pause de 5 à 15 min entre deux blocs de travail. Une demi-heure calme avant le coucher.',
+    '- Plus un examen est proche, plus il y a de blocs de révision (J-1 ou J0 : 4+, J-2/J-3 : 3, J-4 à J-7 : 2, au-delà : 1).',
+    '- Dans "detail", indique précisément quelle leçon réviser et comment (fiches, exercices, réciter à voix haute pour un oral…).',
+    S.regles ? '- Autres règles : ' + S.regles : ''
+  ].filter(Boolean).join('\n');
+}
+const FORMAT = '{"message":"une phrase courte et motivante adressée à ' + '%NOM%' + '","blocs":[{"debut":"HH:MM","fin":"HH:MM","type":"travail|jeu|pause|cours","titre":"texte court","detail":"texte"}]}';
+function enTete() {
+  const d = new Date();
+  return 'Tu es JARVIS, l’assistant personnel de ' + S.nom + ', un étudiant. Tu t’adresses toujours à lui en l’appelant « ' + S.nom + ' ».\n' +
+    'Date : ' + dateLongue(aujourdhui()) + ' ' + d.getFullYear() + ' (' + aujourdhui() + '). Heure actuelle : ' + fromMin(Math.floor(maintenantMin())) + '.\n\n' +
+    'Examens et oraux à venir :\n' + texteExamens() + '\n\nRègles fixes :\n' + texteRegles(aujourdhui()) + '\n\nHier : ' + texteHier() + '\n';
+}
+function promptProgramme() {
+  const debut = Math.max(toMin(S.reveil), Math.ceil(maintenantMin() / 15) * 15);
+  return enTete() + '\nCrée le programme complet de ' + S.nom + ' pour aujourd’hui, de ' + fromMin(Math.min(debut, toMin(S.coucher) - 30)) + ' jusqu’au coucher (' + S.coucher + ').\n' +
+    'Les blocs ne doivent pas se chevaucher. Types autorisés : travail, jeu, pause, cours (la nuit est ajoutée par l’application).\n' +
+    'Réponds UNIQUEMENT avec un JSON strict, sans texte autour ni balises Markdown, exactement de cette forme :\n' + FORMAT.replace('%NOM%', S.nom);
+}
+function promptCommande(phrase) {
+  const prog = PROG ? { message: PROG.message, blocs: PROG.blocs.map(b => ({ id: b.id, debut: b.debut, fin: b.fin, type: b.type, titre: b.titre, detail: b.detail, coche: !!PROG.fait[b.id] })) } : null;
+  const ex = EXAMS.map(x => ({ matiere: x.matiere, type: x.type, date: x.date, lecons: x.lecons.map(z => z.texte) }));
+  return enTete() + '\nProgramme actuel d’aujourd’hui (JSON) : ' + JSON.stringify(prog) + '\nExamens (JSON) : ' + JSON.stringify(ex) + '\n\n' +
+    S.nom + ' te dit : « ' + phrase + ' »\n\n' +
+    'Réponds-lui et, si sa demande le nécessite, modifie le programme et/ou la liste des examens. Respecte les règles fixes ' +
+    '(s’il demande quelque chose qui les enfreint, explique-le poliment et propose une alternative). ' +
+    'S’il annonce un nouvel examen ou contrôle, ajoute-le aux examens avec sa date réelle (AAAA-MM-JJ) et ajoute des révisions au programme si c’est pertinent.\n' +
+    'Réponds UNIQUEMENT avec un JSON strict, sans texte autour, de cette forme :\n' +
+    '{"reponse":"ce que tu lui dis à voix haute, 1 à 3 phrases, en l’appelant ' + S.nom + '",' +
+    '"programme":null OU le programme COMPLET modifié au format ' + FORMAT.replace('%NOM%', S.nom) + ' (garde le champ "id" des blocs existants inchangés),' +
+    '"examens":null OU la liste COMPLÈTE des examens [{"matiere":"…","type":"examen|oral|contrôle","date":"AAAA-MM-JJ","lecons":["…"]}]}';
+}
+
+/* ====================== Appel à l'IA ====================== */
+class ErreurIA extends Error {}
+function extraireJSON(txt) {
+  let t = String(txt || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('aucun objet JSON');
+  return JSON.parse(t.slice(a, b + 1));
+}
+async function fetchTimeout(url, opts, ms) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = ctl ? setTimeout(() => ctl.abort(), ms) : 0;
+  try { return await fetch(url, Object.assign({}, opts, ctl ? { signal: ctl.signal } : {})); }
+  catch (e) {
+    if (e && e.name === 'AbortError') throw new ErreurIA('JARVIS n’a pas répondu à temps (délai dépassé).');
+    throw new ErreurIA(S.provider === 'ollama' ? 'Impossible de joindre Ollama à ' + S.ollamaUrl + '. Est-il lancé (et OLLAMA_ORIGINS réglé) ?' : 'Impossible de joindre Google Gemini. Vérifiez la connexion Internet.');
+  } finally { clearTimeout(t); }
+}
+async function choisirModeleFlash() {
+  const r = await fetchTimeout('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': S.apiKey } }, 20000);
+  if (!r.ok) return null;
+  const d = await r.json();
+  const noms = (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''))
+    .filter(n => /flash/.test(n) && !/lite|image|tts|live|audio|thinking|exp/.test(n));
+  const score = n => { const v = (n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]; return parseFloat(v) * 10 - (/preview/.test(n) ? 1 : 0); };
+  noms.sort((a, b) => score(b) - score(a));
+  return noms[0] || null;
+}
+async function appelerIA(prompt) {
+  if (S.provider === 'ollama') {
+    const r = await fetchTimeout(S.ollamaUrl.replace(/\/$/, '') + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: S.ollamaModel, messages: [{ role: 'user', content: prompt }], format: 'json', stream: false }) }, 120000);
+    if (!r.ok) throw new ErreurIA('Ollama a répondu une erreur (' + r.status + '). Le modèle « ' + S.ollamaModel + ' » est-il installé ?');
+    const d = await r.json();
+    return (d.message && d.message.content) || '';
+  }
+  if (!S.apiKey) throw new ErreurIA('Aucune clé API Gemini enregistrée. Ouvrez les Réglages ⚙️ pour la saisir.');
+  for (let essai = 0; essai < 2; essai++) {
+    const r = await fetchTimeout('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(S.model) + ':generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': S.apiKey },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.6 } })
+    }, 60000);
+    if (r.ok) {
+      const d = await r.json();
+      const c = d.candidates && d.candidates[0];
+      const txt = c && c.content && (c.content.parts || []).map(p => p.text || '').join('');
+      if (!txt) throw new ErreurIA('Gemini a renvoyé une réponse vide' + (d.promptFeedback && d.promptFeedback.blockReason ? ' (bloquée : ' + d.promptFeedback.blockReason + ')' : '') + '.');
+      return txt;
+    }
+    let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (e) {}
+    if (r.status === 404 && essai === 0) {          // modèle inconnu ou retiré : on prend le flash le plus récent
+      const m = await choisirModeleFlash();
+      if (m && m !== S.model) { S.model = m; sauver(); continue; }
+    }
+    if (r.status === 400 && /api key/i.test(msg) || r.status === 401 || r.status === 403) throw new ErreurIA('Clé API Gemini refusée. Vérifiez-la dans les Réglages.');
+    if (r.status === 429) throw new ErreurIA('Quota gratuit Gemini atteint pour le moment. Réessayez dans quelques minutes.');
+    throw new ErreurIA('Gemini a répondu une erreur ' + r.status + (msg ? ' : ' + msg : '') + '.');
+  }
+  throw new ErreurIA('Modèle Gemini introuvable. Indiquez un modèle valide dans les Réglages.');
+}
+// Appelle l'IA, valide le JSON, redemande une seule fois si invalide.
+async function demanderJSON(prompt, valider) {
+  let erreurs = [];
+  for (let essai = 0; essai < 2; essai++) {
+    const p = essai === 0 ? prompt : prompt + '\n\nTa réponse précédente était invalide : ' + erreurs.join(' ; ') + '. Corrige et renvoie UNIQUEMENT le JSON valide.';
+    const txt = await appelerIA(p);
+    let obj;
+    try { obj = extraireJSON(txt); } catch (e) { erreurs = ['JSON illisible']; continue; }
+    erreurs = valider(obj);
+    if (!erreurs.length) return obj;
+  }
+  throw new ErreurIA('JARVIS a renvoyé une réponse invalide deux fois (' + erreurs.slice(0, 3).join(' ; ') + ').');
+}
+
+/* ====================== Actions ====================== */
+let occupe = false;
+async function genererProgramme(auto) {
+  if (occupe) return;
+  occupe = true; const btn = $('btnGenerer'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>JARVIS réfléchit…';
+  banniere('info', auto ? 'Nouvelle journée : JARVIS prépare le programme d’aujourd’hui…' : 'JARVIS prépare votre programme…');
+  try {
+    const p = await demanderJSON(promptProgramme(), validerProgramme);
+    appliquerProgramme(p, S.provider, PROG);
+    banniere('ok', 'Programme du jour prêt.');
+    parler((PROG.message || 'Votre programme est prêt, ' + S.nom + '.'));
+  } catch (e) {
+    banniere('err', '⚠️ ' + (e instanceof ErreurIA ? e.message : 'Erreur inattendue : ' + e.message) + ' Le dernier programme est conservé.');
+  } finally {
+    occupe = false; btn.disabled = false; btn.textContent = '✨ Demander à JARVIS le programme d\'aujourd\'hui'; rendre();
+  }
+}
+async function envoyerCommande(phrase) {
+  phrase = phrase.trim(); if (!phrase) return;
+  ajouterChat('u', phrase);
+  if (occupe) { ajouterChat('j', 'Un instant, ' + S.nom + ', je termine la tâche en cours.'); return; }
+  occupe = true; const att = ajouterChat('j', '…');
+  try {
+    const r = await demanderJSON(promptCommande(phrase), o => {
+      const e = [];
+      if (typeof o.reponse !== 'string' || !o.reponse.trim()) e.push('"reponse" manquante');
+      if (o.programme != null) e.push(...validerProgramme(o.programme).map(x => 'programme : ' + x));
+      if (o.examens != null) e.push(...validerExamens(o.examens));
+      return e;
+    });
+    if (r.examens) appliquerExamens(r.examens);
+    if (r.programme) appliquerProgramme(r.programme, S.provider, PROG);
+    att.textContent = r.reponse; CHAT[CHAT.length - 1].t = r.reponse; sauver();
+    parler(r.reponse); banniere('', '');
+  } catch (e) {
+    const m = (e instanceof ErreurIA ? e.message : 'Erreur : ' + e.message) + ' Le programme n’a pas été modifié.';
+    att.textContent = '⚠️ ' + m; CHAT[CHAT.length - 1].t = '⚠️ ' + m; sauver();
+    parler('Désolé ' + S.nom + ', je n’ai pas pu traiter la demande.');
+  } finally { occupe = false; rendre(); }
+}
+function retard15() {
+  if (!PROG || PROG.date !== aujourdhui()) return banniere('err', 'Aucun programme d’aujourd’hui à décaler.');
+  const now = maintenantMin(), coucher = toMin(S.coucher);
+  const blocs = [];
+  PROG.blocs.forEach(b => {
+    if (toMin(b.fin) <= now || b.type === 'cours') { blocs.push(b); return; }
+    const d = toMin(b.debut) <= now ? toMin(b.debut) : toMin(b.debut) + 15;
+    const f = Math.min(toMin(b.fin) + 15, coucher);
+    if (d < f) blocs.push(Object.assign({}, b, { debut: fromMin(d), fin: fromMin(f) }));
+  });
+  // Les cours ne bougent pas : on raccourcit ce qui les chevaucherait.
+  blocs.sort((a, b) => toMin(a.debut) - toMin(b.debut));
+  for (let i = 1; i < blocs.length; i++) {
+    const p = blocs[i - 1], c = blocs[i];
+    if (toMin(c.debut) < toMin(p.fin)) {
+      if (c.type === 'cours') p.fin = c.debut; else c.debut = p.fin;
+    }
+  }
+  PROG.blocs = blocs.filter(b => toMin(b.debut) < toMin(b.fin));
+  sauver(); rendre();
+  banniere('info', 'Programme décalé de 15 minutes (le coucher reste à ' + hFmt(S.coucher) + ').');
+  parler('Pas de souci, ' + S.nom + ', j’ai décalé la suite du programme de quinze minutes.');
+}
+// Programme simple calculé sans IA (utilisé si aucune clé, ou à la demande).
+function programmeSecours() {
+  const date = aujourdhui(), coucher = toMin(S.coucher);
+  const occupes = coursDuJour(date).map(c => ({ debut: c.debut, fin: c.fin, type: 'cours', titre: 'Cours', detail: '' }));
+  occupes.push({ debut: S.dejeuner, fin: fromMin(toMin(S.dejeuner) + 45), type: 'pause', titre: 'Déjeuner', detail: '' });
+  occupes.push({ debut: S.diner, fin: fromMin(toMin(S.diner) + 40), type: 'pause', titre: 'Dîner', detail: '' });
+  const taches = [];
+  examensAVenir().forEach(x => {
+    const n = intensite(joursRestants(x.date)), l = x.lecons.filter(z => !z.fait).map(z => z.texte);
+    for (let i = 0; i < n; i++) taches.push({ m: x.matiere, j: joursRestants(x.date), d: l.length ? l[i % l.length] : (x.type === 'oral' ? 'Préparer l’oral : plan + réciter à voix haute' : 'Révision générale + exercices') });
+  });
+  taches.sort((a, b) => a.j - b.j);
+  if (!taches.length) taches.push({ m: 'Devoirs', d: 'Devoirs et relecture des cours du jour' }, { m: 'Lecture', d: 'Relire les cours de la semaine' });
+  const blocs = occupes.slice();
+  const libre = (d, f) => blocs.every(b => f <= toMin(b.debut) || d >= toMin(b.fin));
+  let t = Math.max(toMin(S.reveil) + 30, Math.ceil(maintenantMin() / 15) * 15), limite = toMin(S.jeuDebut), i = 0;
+  while (i < taches.length && t + 45 <= limite) {
+    if (libre(t, t + 45)) {
+      blocs.push({ debut: fromMin(t), fin: fromMin(t + 45), type: 'travail', titre: 'Révision ' + taches[i].m, detail: taches[i].d });
+      i++; t += 45;
+      if (libre(t, t + 10) && t + 10 <= limite) { blocs.push({ debut: fromMin(t), fin: fromMin(t + 10), type: 'pause', titre: 'Pause', detail: 'Boire de l’eau, bouger' }); t += 10; }
+    } else t += 15;
+  }
+  const finTravail = Math.max(0, ...blocs.filter(b => b.type === 'travail').map(b => toMin(b.fin)));
+  let jd = Math.max(toMin(S.jeuDebut), finTravail);
+  blocs.forEach(b => { if (toMin(b.debut) <= jd && toMin(b.fin) > jd) jd = toMin(b.fin); });
+  const jf = Math.min(toMin(S.jeuFin), coucher - 30);
+  if (jd + 15 <= jf && libre(jd, jf)) blocs.push({ debut: fromMin(jd), fin: fromMin(jf), type: 'jeu', titre: S.jeux, detail: 'Récompense après le travail' });
+  const calme = Math.max(jf, coucher - 30);
+  if (calme < coucher && libre(calme, coucher)) blocs.push({ debut: fromMin(calme), fin: S.coucher, type: 'pause', titre: 'Se préparer pour dormir', detail: 'Écrans éteints' });
+  const p = { message: 'Programme de secours calculé sans IA, ' + S.nom + '. ' + (i < taches.length ? 'Il manque du temps pour tout réviser aujourd’hui.' : 'Bon courage !'), blocs: blocs.filter(b => toMin(b.debut) >= Math.floor(maintenantMin() / 15) * 15 || b.type !== 'travail').filter(b => toMin(b.fin) <= coucher) };
+  return p;
+}
+
+/* ====================== Voix ====================== */
+let voixFr = null;
+function chargerVoix() {
+  if (!('speechSynthesis' in window)) return;
+  const v = speechSynthesis.getVoices();
+  voixFr = v.find(x => x.lang === 'fr-FR' && /Thomas|Daniel|Google/.test(x.name)) || v.find(x => x.lang === 'fr-FR') || v.find(x => /^fr/i.test(x.lang)) || null;
+}
+if ('speechSynthesis' in window) { chargerVoix(); speechSynthesis.onvoiceschanged = chargerVoix; }
+function parler(txt) {
+  if (!S.voix || !('speechSynthesis' in window) || !txt) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt.replace(/[⚠️✨🔒]/g, ''));
+    u.lang = 'fr-FR'; if (voixFr) u.voice = voixFr; u.rate = 1.02;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+let vocalDebloque = false;   // iOS : la synthèse doit être lancée une 1re fois par un geste
+document.addEventListener('touchend', debloquerVoix, { passive: true }); document.addEventListener('click', debloquerVoix);
+function debloquerVoix() {
+  if (vocalDebloque || !('speechSynthesis' in window)) return;
+  vocalDebloque = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+}
+let reco = null, ecoute = false;
+function micro() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return banniere('err', 'La reconnaissance vocale n’est pas disponible sur ce navigateur. Sur iPad, activez Dictée (Réglages → Général → Clavier) et utilisez Safari, ou tapez votre demande.');
+  if (ecoute && reco) { reco.stop(); return; }
+  reco = new SR(); reco.lang = 'fr-FR'; reco.interimResults = true; reco.continuous = false; reco.maxAlternatives = 1;
+  let final = '';
+  reco.onstart = () => { ecoute = true; $('btnMic').classList.add('on'); $('cmd').placeholder = 'Je vous écoute, ' + S.nom + '…'; };
+  reco.onresult = ev => {
+    let txt = ''; for (let i = 0; i < ev.results.length; i++) { txt += ev.results[i][0].transcript; if (ev.results[i].isFinal) final = txt; }
+    $('cmd').value = txt;
+  };
+  reco.onerror = ev => {
+    const m = { 'not-allowed': 'Accès au micro refusé. Autorisez le micro pour ce site dans Safari.', 'no-speech': 'Je n’ai rien entendu.', 'network': 'La reconnaissance vocale a besoin d’Internet.' }[ev.error];
+    if (m) banniere('err', m);
+  };
+  reco.onend = () => {
+    ecoute = false; $('btnMic').classList.remove('on'); $('cmd').placeholder = '« Ajoute une pause à 17h »';
+    const t = (final || $('cmd').value).trim(); $('cmd').value = '';
+    if (t) envoyerCommande(t);
+  };
+  try { reco.start(); } catch (e) { banniere('err', 'Impossible de démarrer le micro : ' + e.message); }
+}
+
+/* ====================== Alertes ====================== */
+async function activerAlertes() {
+  if (S.alertes) { S.alertes = false; sauver(); rendre(); return banniere('info', 'Alertes désactivées.'); }
+  S.alertes = true; sauver();
+  if ('Notification' in window) {
+    try { const p = await Notification.requestPermission(); if (p !== 'granted') banniere('info', 'Notifications refusées : JARVIS vous préviendra seulement à voix haute, page ouverte.'); else banniere('ok', 'Alertes activées. JARVIS vous prévient au début de chaque bloc (page ouverte).'); }
+    catch (e) {}
+  } else {
+    banniere('info', 'Alertes vocales activées (page ouverte). Pour les notifications sur iPad : bouton Partager → « Sur l’écran d’accueil », puis ouvrez JARVIS depuis l’icône et réactivez les alertes.');
+  }
+  parler('Alertes activées, ' + S.nom + '.');
+  rendre();
+}
+async function notifier(titre, corps) {
+  parler(corps);
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) reg.showNotification(titre, { body: corps, icon: 'icon-180.png', tag: 'jarvis' }); else new Notification(titre, { body: corps, icon: 'icon-180.png' });
+  } catch (e) {}
+}
+let dejaAlerte = LS.get('alertesFaites', {});
+function verifierAlertes() {
+  if (!S.alertes || !PROG || PROG.date !== aujourdhui()) return;
+  const now = Math.floor(maintenantMin());
+  PROG.blocs.forEach(b => {
+    const k = PROG.date + b.id + b.debut, d = toMin(b.debut);
+    if (now >= d && now < d + 2 && !dejaAlerte[k]) {
+      dejaAlerte[k] = 1;
+      let txt = S.nom + ', c’est l’heure : ' + b.titre + '.';
+      if (b.type === 'jeu' && restantsTravail() > 0) txt = S.nom + ', le créneau de jeu commence, mais il reste ' + restantsTravail() + ' bloc(s) de travail à cocher d’abord.';
+      notifier('JARVIS — ' + hFmt(b.debut), txt);
+    }
+  });
+  const kc = PROG.date + 'coucher';
+  if (now >= toMin(S.coucher) - 15 && now < toMin(S.coucher) && !dejaAlerte[kc]) { dejaAlerte[kc] = 1; notifier('JARVIS', S.nom + ', coucher dans quinze minutes.'); }
+  Object.keys(dejaAlerte).forEach(k => { if (k.slice(0, 10) !== PROG.date) delete dejaAlerte[k]; });
+  LS.set('alertesFaites', dejaAlerte);
+}
+
+/* ====================== Affichage ====================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function banniere(type, txt) { const b = $('banner'); b.className = 'banner' + (type ? ' ' + type : ''); b.textContent = txt; }
+function ajouterChat(qui, t) {
+  CHAT.push({ q: qui, t }); sauver();
+  const el = document.createElement('div'); el.className = 'm ' + qui; el.textContent = t; $('chat').appendChild(el); $('chat').scrollTop = 1e6; return el;
+}
+function restantsTravail() { return PROG ? PROG.blocs.filter(b => b.type === 'travail' && !PROG.fait[b.id]).length : 0; }
+function blocsAvecNuit() {
+  if (!PROG) return [];
+  const l = PROG.blocs.slice();
+  const premier = l.length ? Math.min(toMin(S.reveil), toMin(l[0].debut)) : toMin(S.reveil);
+  const dernier = l.length ? Math.max(toMin(S.coucher), toMin(l[l.length - 1].fin)) : toMin(S.coucher);
+  return [{ id: 'n1', debut: '00:00', fin: fromMin(premier), type: 'nuit', titre: 'Nuit' }].concat(l, [{ id: 'n2', debut: fromMin(dernier), fin: '24:00', type: 'nuit', titre: 'Nuit' }]);
+}
+function rendre() {
+  const auj = aujourdhui();
+  $('date').textContent = dateLongue(auj).replace(/^./, c => c.toUpperCase());
+  $('totCoucher').textContent = hFmt(S.coucher);
+  $('btnAlertes').textContent = S.alertes ? '🔕 Désactiver les alertes' : '🔔 Activer les alertes';
+  const now = maintenantMin();
+  // Frise
+  const fr = $('frise'); fr.innerHTML = '';
+  blocsAvecNuit().forEach(b => {
+    const d = toMin(b.debut), f = b.fin === '24:00' ? 1440 : toMin(b.fin); if (f <= d) return;
+    const el = document.createElement('div'); el.className = 'b t-' + b.type; el.title = b.debut + '–' + b.fin + ' ' + b.titre;
+    el.style.left = (d / 14.4) + '%'; el.style.width = ((f - d) / 14.4) + '%'; fr.appendChild(el);
+  });
+  const nl = document.createElement('div'); nl.className = 'nowline'; nl.style.left = (now / 14.4) + '%'; fr.appendChild(nl);
+  // Totaux
+  const somme = t => PROG ? PROG.blocs.filter(b => b.type === t).reduce((s, b) => s + toMin(b.fin) - toMin(b.debut), 0) : 0;
+  $('totTravail').textContent = duree(somme('travail')); $('totJeu').textContent = duree(somme('jeu'));
+  // Liste heure par heure
+  const ul = $('liste'); ul.innerHTML = '';
+  if (!PROG) ul.innerHTML = '<li class="vide">Aucun programme. Touchez « Demander à JARVIS » ' + (S.apiKey || S.provider === 'ollama' ? '' : '(après avoir saisi la clé dans ⚙️) ') + 'ou utilisez le programme de secours dans les Réglages.</li>';
+  const reste = restantsTravail();
+  blocsAvecNuit().filter(b => b.id !== 'n1').forEach(b => {
+    const li = document.createElement('li');
+    const d = toMin(b.debut), f = b.fin === '24:00' ? 1440 : toMin(b.fin);
+    const fait = PROG.fait[b.id];
+    if (f <= now && b.type !== 'nuit') li.classList.add('passe');
+    if (d <= now && now < f && b.type !== 'nuit') li.classList.add('encours');
+    if (fait) li.classList.add('fait');
+    let droite = '';
+    if (b.type === 'travail') droite = '<input type="checkbox" data-id="' + b.id + '"' + (fait ? ' checked' : '') + ' aria-label="Bloc fait">';
+    else if (b.type === 'jeu') droite = reste ? '<span class="lock">🔒 Encore ' + reste + ' bloc' + (reste > 1 ? 's' : '') + '</span>' : '<span class="unlock">🎮 Débloqué</span>';
+    const fin = b.type === 'nuit' ? S.reveil : b.fin;
+    li.innerHTML = '<span class="h">' + hFmt(b.debut) + ' → ' + hFmt(fin) + '</span><span class="bar t-' + b.type + '"></span>' +
+      '<span class="txt"><b>' + esc(b.type === 'jeu' && reste ? b.titre + ' (verrouillé)' : b.titre) + '</b>' + (b.detail ? '<small>' + esc(b.detail) + '</small>' : '') + '</span>' + droite;
+    ul.appendChild(li);
+  });
+  // Message & bannière de date
+  const msg = $('jarvisMsg');
+  if (PROG && PROG.message) { msg.style.display = ''; msg.textContent = '🤖 ' + PROG.message; } else msg.style.display = 'none';
+  if (PROG && PROG.date !== auj && !occupe && !$('banner').className.includes('err')) banniere('info', 'Le programme affiché date du ' + dateLongue(PROG.date) + '. Demandez à JARVIS celui d’aujourd’hui.');
+  // Examens
+  const ex = $('examens'); ex.innerHTML = '';
+  const liste = EXAMS.slice().sort((a, b) => a.date.localeCompare(b.date));
+  if (!liste.length) ex.innerHTML = '<div class="vide">Aucun examen.</div>';
+  liste.forEach(x => {
+    const j = joursRestants(x.date);
+    const div = document.createElement('div'); div.className = 'exam';
+    const lab = j < 0 ? 'Passé' : j === 0 ? 'Auj.' : j === 1 ? 'Demain' : 'J-' + j;
+    div.innerHTML = '<div class="top"><div class="j' + (j >= 0 && j <= 2 ? ' urg' : '') + '">' + lab + '</div><div class="t"><b>' + esc(x.matiere) + '</b><small>' +
+      esc(x.type.replace(/^./, c => c.toUpperCase())) + ' · ' + dateLongue(x.date) + (j > 1 ? ' · dans ' + j + ' jours' : '') + '</small></div>' +
+      '<button class="x" data-del="' + x.id + '" aria-label="Supprimer">✕</button></div><ul>' +
+      x.lecons.map((l, i) => '<li class="' + (l.fait ? 'ok' : '') + '"><input type="checkbox" data-ex="' + x.id + '" data-l="' + i + '"' + (l.fait ? ' checked' : '') + '><span>' + esc(l.texte) + '</span><button class="x" data-dell="' + x.id + '" data-l="' + i + '">✕</button></li>').join('') +
+      '</ul><form class="row" data-add="' + x.id + '"><input type="text" placeholder="Ajouter une leçon à réviser"><button type="submit">+</button></form>';
+    ex.appendChild(div);
+  });
+  tic();
+}
+function tic() {
+  const now = maintenantMin();
+  if (!PROG || PROG.date !== aujourdhui()) { $('cdNow').textContent = 'Pas de programme pour aujourd’hui'; $('cdBig').textContent = '--:--:--'; $('cdNext').textContent = ''; return; }
+  const l = blocsAvecNuit().filter(b => b.type !== 'nuit' || b.id === 'n2');
+  const cur = l.find(b => toMin(b.debut) <= now && now < (b.fin === '24:00' ? 1440 : toMin(b.fin)));
+  const next = l.find(b => toMin(b.debut) > now);
+  $('cdNow').textContent = cur ? 'En cours : ' + cur.titre + (cur.type !== 'nuit' ? ' (jusqu’à ' + hFmt(cur.fin) + ')' : '') : 'Temps libre';
+  if (next) {
+    const s = Math.max(0, Math.round((toMin(next.debut) - now) * 60));
+    $('cdBig').textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
+    let n = 'Prochain : ' + next.titre + ' à ' + hFmt(next.debut);
+    if (next.type === 'jeu' && restantsTravail()) n += ' — 🔒 encore ' + restantsTravail() + ' bloc(s) de travail';
+    if (next.type === 'nuit') n = 'Prochain : coucher à ' + hFmt(next.debut);
+    $('cdNext').textContent = n;
+  } else { $('cdBig').textContent = '00:00:00'; $('cdNext').textContent = 'Bonne nuit, ' + S.nom + '.'; }
+}
+
+/* ====================== Réglages ====================== */
+function ouvrirReglages() {
+  $('sProvider').value = S.provider; $('sApiKey').value = S.apiKey; $('sModel').value = S.model;
+  $('sOllamaUrl').value = S.ollamaUrl; $('sOllamaModel').value = S.ollamaModel; $('sNom').value = S.nom;
+  ['reveil', 'coucher', 'dejeuner', 'diner', 'jeuDebut', 'jeuFin'].forEach(k => { $('s' + k[0].toUpperCase() + k.slice(1)).value = S[k]; });
+  $('sJeux').value = S.jeux; $('sRegles').value = S.regles; $('sVoix').checked = !!S.voix;
+  $('sCours').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => '<div class="row" style="margin-top:4px;align-items:center"><span style="width:90px" class="hint">' + JOURS[d] + '</span><input type="text" data-jour="' + d + '" value="' + esc((S.cours || {})[d] || '') + '" placeholder="—"></div>').join('');
+  majProvider(); $('bannerReglages').className = 'banner'; $('modal').classList.add('open');
+}
+function majProvider() { const o = $('sProvider').value === 'ollama'; $('boxGemini').style.display = o ? 'none' : ''; $('boxOllama').style.display = o ? '' : 'none'; }
+function lireReglages() {
+  const anc = S.coucher;
+  S.provider = $('sProvider').value; S.apiKey = $('sApiKey').value.trim(); S.model = $('sModel').value.trim() || DEFAUT_REGLAGES.model;
+  S.ollamaUrl = $('sOllamaUrl').value.trim() || DEFAUT_REGLAGES.ollamaUrl; S.ollamaModel = $('sOllamaModel').value.trim() || DEFAUT_REGLAGES.ollamaModel;
+  S.nom = $('sNom').value.trim() || DEFAUT_REGLAGES.nom;
+  ['reveil', 'coucher', 'dejeuner', 'diner', 'jeuDebut', 'jeuFin'].forEach(k => { const v = $('s' + k[0].toUpperCase() + k.slice(1)).value; if (HEURE_RE.test(v)) S[k] = v; });
+  S.jeux = $('sJeux').value.trim() || DEFAUT_REGLAGES.jeux; S.regles = $('sRegles').value.trim(); S.voix = $('sVoix').checked;
+  S.cours = {}; document.querySelectorAll('#sCours input').forEach(i => { S.cours[i.dataset.jour] = i.value.trim(); });
+  sauver(); return anc !== S.coucher;
+}
+
+/* ====================== Événements ====================== */
+$('btnGenerer').onclick = () => genererProgramme(false);
+$('btnRetard').onclick = retard15;
+$('btnAlertes').onclick = activerAlertes;
+$('btnMic').onclick = micro;
+$('btnReglages').onclick = ouvrirReglages;
+$('btnClose').onclick = () => $('modal').classList.remove('open');
+$('sProvider').onchange = majProvider;
+$('btnSave').onclick = () => { lireReglages(); $('modal').classList.remove('open'); rendre(); verifierJour(); };
+$('btnTestIA').onclick = async () => {
+  lireReglages(); const b = $('bannerReglages'); b.className = 'banner info'; b.textContent = 'Test en cours…';
+  try { const o = await demanderJSON('Réponds uniquement avec ce JSON : {"ok":true}', o => o.ok === true ? [] : ['"ok" doit valoir true']); b.className = 'banner ok'; b.textContent = '✅ Connexion OK (' + (S.provider === 'ollama' ? S.ollamaModel : S.model) + ').'; $('sModel').value = S.model; }
+  catch (e) { b.className = 'banner err'; b.textContent = '⚠️ ' + e.message; }
+};
+$('btnSecours').onclick = () => {
+  lireReglages();
+  const p = programmeSecours(), e = validerProgramme(p);
+  const b = $('bannerReglages');
+  if (e.length) { b.className = 'banner err'; b.textContent = 'Impossible de calculer un programme : ' + e.join(' ; '); return; }
+  appliquerProgramme(p, 'secours', PROG); $('modal').classList.remove('open'); banniere('ok', 'Programme de secours créé (sans IA).'); rendre();
+};
+$('formCmd').onsubmit = ev => { ev.preventDefault(); const v = $('cmd').value; $('cmd').value = ''; envoyerCommande(v); };
+$('liste').addEventListener('change', ev => {
+  const id = ev.target.dataset.id; if (!id || !PROG) return;
+  if (ev.target.checked) PROG.fait[id] = true; else delete PROG.fait[id];
+  sauver(); rendre();
+  const r = restantsTravail();
+  if (ev.target.checked) parler(r ? 'Bien joué, ' + S.nom + '. Encore ' + r + ' bloc' + (r > 1 ? 's' : '') + ' avant de jouer.' : 'Tous les blocs de travail sont faits, ' + S.nom + '. Les jeux sont débloqués !');
+});
+$('examens').addEventListener('change', ev => {
+  const x = EXAMS.find(e => e.id === ev.target.dataset.ex); if (!x) return;
+  x.lecons[+ev.target.dataset.l].fait = ev.target.checked; sauver(); rendre();
+});
+$('examens').addEventListener('click', ev => {
+  const t = ev.target;
+  if (t.dataset.del && confirm('Supprimer cet examen ?')) { EXAMS = EXAMS.filter(e => e.id !== t.dataset.del); sauver(); rendre(); }
+  if (t.dataset.dell) { const x = EXAMS.find(e => e.id === t.dataset.dell); x.lecons.splice(+t.dataset.l, 1); sauver(); rendre(); }
+});
+$('examens').addEventListener('submit', ev => {
+  ev.preventDefault(); const f = ev.target, x = EXAMS.find(e => e.id === f.dataset.add), v = f.querySelector('input').value.trim();
+  if (x && v) { x.lecons.push({ texte: v, fait: false }); sauver(); rendre(); }
+});
+$('btnAjoutExam').onclick = () => {
+  const m = $('exMatiere').value.trim(), d = $('exDate').value;
+  if (!m || !d) return alert('Indiquez la matière et la date.');
+  EXAMS.push({ id: uid(), matiere: m, type: $('exType').value, date: d, lecons: [] }); $('exMatiere').value = ''; sauver(); rendre();
+};
+
+/* ====================== Démarrage ====================== */
+function verifierJour() {
+  // Génération auto au premier lancement de la journée si le programme affiché n'est pas celui d'aujourd'hui.
+  if (PROG && PROG.date === aujourdhui()) return;
+  if (LS.get('autoTente', '') === aujourdhui()) return;     // une seule tentative auto par jour
+  if (!(S.provider === 'ollama' || S.apiKey)) return;
+  LS.set('autoTente', aujourdhui());
+  genererProgramme(true);
+}
+CHAT.forEach(m => { const el = document.createElement('div'); el.className = 'm ' + m.q; el.textContent = m.t; $('chat').appendChild(el); });
+if (!CHAT.length) ajouterChat('j', 'Bonjour ' + S.nom + '. Dites-moi par exemple : « ajoute une pause à 17h » ou « j’ai un contrôle de maths vendredi ».');
+$('exDate').value = aujourdhui();
+rendre();
+if (!S.apiKey && S.provider === 'gemini') banniere('info', 'Bienvenue ' + S.nom + ' ! Ouvrez les Réglages ⚙️ pour saisir votre clé Gemini gratuite (voir README).');
+verifierJour();
+let dernierJour = aujourdhui(), derniereMinute = -1;
+setInterval(() => {
+  tic();
+  const m = Math.floor(maintenantMin());
+  if (m !== derniereMinute) { derniereMinute = m; rendre(); verifierAlertes(); }
+  if (aujourdhui() !== dernierJour) { dernierJour = aujourdhui(); verifierJour(); }
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { rendre(); verifierJour(); } });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
