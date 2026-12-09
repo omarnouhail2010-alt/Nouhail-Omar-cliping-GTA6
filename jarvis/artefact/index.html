@@ -157,7 +157,7 @@ textarea{min-height:70px}
         <h2>Parler à JARVIS</h2>
         <div class="chat" id="chat"></div>
         <form class="row" id="formCmd">
-          <input type="text" id="cmd" placeholder="« Ajoute une pause à 17h »" autocomplete="off">
+          <input type="text" id="cmd" placeholder="« Ajoute une pause à 15h »" autocomplete="off">
           <button type="submit">Envoyer</button>
         </form>
         <div class="hint" style="margin-top:6px" id="hintMic">Pour parler : touchez le champ, puis la touche 🎤 du clavier.</div>
@@ -174,11 +174,14 @@ textarea{min-height:70px}
       <div class="field"><label>Réveil</label><input type="time" id="sReveil"></div>
       <div class="field"><label>Coucher</label><input type="time" id="sCoucher"></div>
       <div class="field"><label>Déjeuner</label><input type="time" id="sDejeuner"></div>
-      <div class="field"><label>Dîner</label><input type="time" id="sDiner"></div>
+      <div class="field"><label>Dîner (vide = pendant le temps libre)</label><input type="time" id="sDiner"></div>
       <div class="field"><label>Jeu : début habituel</label><input type="time" id="sJeuDebut"></div>
       <div class="field"><label>Jeu : fin habituelle</label><input type="time" id="sJeuFin"></div>
+      <div class="field"><label>Amis : début</label><input type="time" id="sAmisDebut"></div>
+      <div class="field"><label>Amis : fin</label><input type="time" id="sAmisFin"></div>
     </div>
     <div class="field"><label>Jeux</label><input type="text" id="sJeux"></div>
+    <div class="field"><label>Activité du soir</label><input type="text" id="sAmisTitre"></div>
     <div class="field"><label>Horaires de cours (ex. 08:30-12:30, 14:30-16:30 — vide = pas cours)</label>
       <div id="sCours"></div></div>
     <div class="field"><label>Autres règles pour JARVIS</label><textarea id="sRegles" placeholder="ex. Sport le samedi matin"></textarea></div>
@@ -205,8 +208,9 @@ const JOURS = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const TYPES = ['travail','jeu','pause','cours'];
 const DEFAUT_REGLAGES = {
-  nom: 'Monsieur Othmane', reveil: '07:30', coucher: '23:00', dejeuner: '13:00', diner: '20:00',
-  jeuDebut: '21:00', jeuFin: '22:30', jeux: 'Rocket League, Fortnite',
+  nom: 'Monsieur Othmane', reveil: '07:30', coucher: '23:00', dejeuner: '13:00', diner: '',
+  jeuDebut: '16:00', jeuFin: '20:00', jeux: 'Rocket League, Fortnite',
+  amisDebut: '20:00', amisFin: '23:00', amisTitre: 'Parler avec mes amis',
   cours: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }, regles: '', voix: true, alertes: false
 };
 const DEFAUT_EXAMENS = [
@@ -255,6 +259,11 @@ async function chargerDB() {
   }
 }
 
+function migrerReglages() {
+  if ((S.v || 1) >= 2) return false;
+  Object.assign(S, { jeuDebut: '16:00', jeuFin: '20:00', amisDebut: '20:00', amisFin: '23:00', amisTitre: 'Parler avec mes amis', diner: '', v: 2 });
+  return true;
+}
 /* ====================== Temps ====================== */
 const pad = n => String(n).padStart(2, '0');
 const cleJour = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -297,6 +306,7 @@ function validerProgramme(p) {
     if (HEURE_RE.test(b.debut || '') && HEURE_RE.test(b.fin || '')) {
       if (toMin(b.debut) >= toMin(b.fin)) e.push(n + ' : "debut" doit précéder "fin"');
       if (toMin(b.fin) > coucher) e.push(n + ' : finit après le coucher (' + S.coucher + ')');
+      if (b.type === 'travail' && toMin(b.fin) > toMin(S.jeuDebut)) e.push(n + ' : le travail doit être fini avant ' + S.jeuDebut + ' (temps libre)');
     }
   });
   if (e.length) return e;
@@ -376,10 +386,13 @@ function texteRegles(date) {
   const c = coursDuJour(date);
   return [
     '- Réveil ' + S.reveil + ', coucher ' + S.coucher + ' : aucun bloc ne doit finir après ' + S.coucher + '.',
-    '- Repas : déjeuner vers ' + S.dejeuner + ', dîner vers ' + S.diner + ' (blocs "pause" de 30 à 45 min, titres "Déjeuner" et "Dîner").',
+    S.diner ? '- Repas : déjeuner vers ' + S.dejeuner + ', dîner vers ' + S.diner + ' (blocs "pause" de 30 à 45 min, titres "Déjeuner" et "Dîner").'
+            : '- Repas : déjeuner vers ' + S.dejeuner + ' (bloc "pause" de 30 à 45 min, titre "Déjeuner"). Pas de bloc dîner : il se fait pendant le temps libre du soir.',
     c.length ? '- Cours aujourd’hui (blocs "cours" aux horaires exacts) : ' + c.map(x => x.debut + '-' + x.fin).join(', ') + '.' : '- Pas de cours aujourd’hui.',
-    '- Jeux (' + S.jeux + ') UNIQUEMENT après le dernier bloc de travail. Créneau habituel de jeu : ' + S.jeuDebut + '-' + S.jeuFin + '.',
-    '- Blocs de travail de 30 à 60 min, avec une pause de 5 à 15 min entre deux blocs de travail. Une demi-heure calme avant le coucher.',
+    '- TEMPS LIBRE FIXE, à reproduire exactement chaque jour : de ' + S.jeuDebut + ' à ' + S.jeuFin + ' un bloc "jeu" intitulé "' + S.jeux + '"' +
+      (S.amisDebut && S.amisFin ? ', puis de ' + S.amisDebut + ' à ' + S.amisFin + ' un bloc "pause" intitulé "' + S.amisTitre + '"' : '') + '. Ne mets rien d’autre dans ces créneaux.',
+    '- TOUS les blocs de travail doivent être terminés AVANT ' + S.jeuDebut + '. S’il n’y a pas assez de temps, mets les révisions les plus urgentes en premier et dis-le dans "message".',
+    '- Blocs de travail de 30 à 60 min, avec une pause de 5 à 15 min entre deux blocs de travail.',
     '- Plus un examen est proche, plus il y a de blocs de révision (J-1 ou J0 : 4+, J-2/J-3 : 3, J-4 à J-7 : 2, au-delà : 1).',
     '- Dans "detail", indique précisément quelle leçon réviser et comment (fiches, exercices, réciter à voix haute pour un oral…).',
     S.regles ? '- Autres règles : ' + S.regles : ''
@@ -518,7 +531,7 @@ function programmeSecours() {
   const date = aujourdhui(), coucher = toMin(S.coucher);
   const occupes = coursDuJour(date).map(c => ({ debut: c.debut, fin: c.fin, type: 'cours', titre: 'Cours', detail: '' }));
   occupes.push({ debut: S.dejeuner, fin: fromMin(toMin(S.dejeuner) + 45), type: 'pause', titre: 'Déjeuner', detail: '' });
-  occupes.push({ debut: S.diner, fin: fromMin(toMin(S.diner) + 40), type: 'pause', titre: 'Dîner', detail: '' });
+  if (S.diner) occupes.push({ debut: S.diner, fin: fromMin(toMin(S.diner) + 40), type: 'pause', titre: 'Dîner', detail: '' });
   const taches = [];
   examensAVenir().forEach(x => {
     const n = intensite(joursRestants(x.date)), l = x.lecons.filter(z => !z.fait).map(z => z.texte);
@@ -539,10 +552,12 @@ function programmeSecours() {
   const finTravail = Math.max(0, ...blocs.filter(b => b.type === 'travail').map(b => toMin(b.fin)));
   let jd = Math.max(toMin(S.jeuDebut), finTravail);
   blocs.forEach(b => { if (toMin(b.debut) <= jd && toMin(b.fin) > jd) jd = toMin(b.fin); });
-  const jf = Math.min(toMin(S.jeuFin), coucher - 30);
-  if (jd + 15 <= jf && libre(jd, jf)) blocs.push({ debut: fromMin(jd), fin: fromMin(jf), type: 'jeu', titre: S.jeux, detail: 'Récompense après le travail' });
-  const calme = Math.max(jf, coucher - 30);
-  if (calme < coucher && libre(calme, coucher)) blocs.push({ debut: fromMin(calme), fin: S.coucher, type: 'pause', titre: 'Se préparer pour dormir', detail: 'Écrans éteints' });
+  const jf = Math.min(toMin(S.jeuFin), coucher);
+  if (jd + 15 <= jf && libre(jd, jf)) blocs.push({ debut: fromMin(jd), fin: fromMin(jf), type: 'jeu', titre: S.jeux, detail: 'Temps libre, après le travail' });
+  if (S.amisDebut && S.amisFin) {
+    const ad = Math.max(toMin(S.amisDebut), jf), af = Math.min(toMin(S.amisFin), coucher);
+    if (ad < af && libre(ad, af)) blocs.push({ debut: fromMin(ad), fin: fromMin(af), type: 'pause', titre: S.amisTitre, detail: 'Temps libre' });
+  }
   const p = { message: 'Programme de secours calculé sans IA, ' + S.nom + '. ' + (i < taches.length ? 'Il manque du temps pour tout réviser aujourd’hui.' : 'Bon courage !'), blocs: blocs.filter(b => toMin(b.debut) >= Math.floor(maintenantMin() / 15) * 15 || b.type !== 'travail').filter(b => toMin(b.fin) <= coucher) };
   return p;
 }
@@ -590,7 +605,7 @@ function brancherDictee(d) {
   d.onFinal(({ text }) => { dictTexte = (dictTexte + ' ' + text).trim(); $('cmd').value = dictTexte; });
   d.onState(({ state }) => {
     const on = state === 'listening'; $('btnMic').classList.toggle('on', on);
-    $('cmd').placeholder = on ? 'Je vous écoute, ' + S.nom + '…' : '« Ajoute une pause à 17h »';
+    $('cmd').placeholder = on ? 'Je vous écoute, ' + S.nom + '…' : '« Ajoute une pause à 15h »';
     if (ecoute && !on) { const t = $('cmd').value.trim(); $('cmd').value = ''; dictTexte = ''; if (t) envoyerCommande(t); }
     ecoute = on;
   });
@@ -719,7 +734,8 @@ function tic() {
 /* ====================== Réglages ====================== */
 function ouvrirReglages() {
   $('sNom').value = S.nom;
-  ['reveil', 'coucher', 'dejeuner', 'diner', 'jeuDebut', 'jeuFin'].forEach(k => { $('s' + k[0].toUpperCase() + k.slice(1)).value = S[k]; });
+  ['reveil', 'coucher', 'dejeuner', 'diner', 'jeuDebut', 'jeuFin', 'amisDebut', 'amisFin'].forEach(k => { $('s' + k[0].toUpperCase() + k.slice(1)).value = S[k] || ''; });
+  $('sAmisTitre').value = S.amisTitre || '';
   $('sJeux').value = S.jeux; $('sRegles').value = S.regles; $('sVoix').checked = !!S.voix;
   $('sCours').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => '<div class="row" style="margin-top:4px;align-items:center"><span style="width:90px" class="hint">' + JOURS[d] + '</span><input type="text" data-jour="' + d + '" value="' + esc((S.cours || {})[d] || '') + '" placeholder="—"></div>').join('');
   $('bannerReglages').className = 'banner'; $('modal').classList.add('open');
@@ -727,7 +743,11 @@ function ouvrirReglages() {
 function lireReglages() {
   const anc = S.coucher;
   S.nom = $('sNom').value.trim() || DEFAUT_REGLAGES.nom;
-  ['reveil', 'coucher', 'dejeuner', 'diner', 'jeuDebut', 'jeuFin'].forEach(k => { const v = $('s' + k[0].toUpperCase() + k.slice(1)).value; if (HEURE_RE.test(v)) S[k] = v; });
+  ['reveil', 'coucher', 'dejeuner', 'diner', 'jeuDebut', 'jeuFin', 'amisDebut', 'amisFin'].forEach(k => {
+    const v = $('s' + k[0].toUpperCase() + k.slice(1)).value;
+    if (HEURE_RE.test(v)) S[k] = v; else if (!v && ['diner', 'amisDebut', 'amisFin'].includes(k)) S[k] = '';
+  });
+  S.amisTitre = $('sAmisTitre').value.trim() || DEFAUT_REGLAGES.amisTitre;
   S.jeux = $('sJeux').value.trim() || DEFAUT_REGLAGES.jeux; S.regles = $('sRegles').value.trim(); S.voix = $('sVoix').checked;
   S.cours = {}; document.querySelectorAll('#sCours input').forEach(i => { S.cours[i.dataset.jour] = i.value.trim(); });
   sauver(); return anc !== S.coucher;
@@ -787,7 +807,7 @@ function verifierJour() {
   genererProgramme(true);
 }
 CHAT.forEach(m => { const el = document.createElement('div'); el.className = 'm ' + m.q; el.textContent = m.t; $('chat').appendChild(el); });
-if (!CHAT.length) ajouterChat('j', 'Bonjour ' + S.nom + '. Dites-moi par exemple : « ajoute une pause à 17h » ou « j’ai un contrôle de maths vendredi ».');
+if (!CHAT.length) ajouterChat('j', 'Bonjour ' + S.nom + '. Dites-moi par exemple : « ajoute une pause à 15h » ou « j’ai un contrôle de maths vendredi ».');
 $('exDate').value = aujourdhui();
 rendre();
 // Les capacités claude.ai arrivent après le premier affichage.
@@ -795,7 +815,15 @@ rendre();
   try { const t = await claude.use('tts'); if (t) TTS = t; } catch (e) {}
   try { const d = await claude.use('dictation'); if (d) brancherDictee(d); } catch (e) {}
 })();
-chargerDB().then(() => { rendre(); verifierJour(); });
+chargerDB().then(() => {
+  const migre = migrerReglages();
+  rendre();
+  if (migre && PROG && PROG.date === aujourdhui()) {
+    sauver(); LS.set('autoTente', aujourdhui());
+    banniere('info', 'Nouveaux horaires : jeu ' + hFmt(S.jeuDebut) + '–' + hFmt(S.jeuFin) + ', amis ' + hFmt(S.amisDebut) + '–' + hFmt(S.amisFin) + '. JARVIS refait le programme…');
+    genererProgramme(true);
+  } else { if (migre) sauver(); verifierJour(); }
+});
 let dernierJour = aujourdhui(), derniereMinute = -1;
 setInterval(() => {
   tic();

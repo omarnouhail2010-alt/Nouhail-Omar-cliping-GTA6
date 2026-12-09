@@ -38,7 +38,7 @@ Ollama fait tourner une IA sur votre ordinateur. Il ne marche pas sur iPad.
   journée, si une clé est enregistrée. JARVIS reçoit la date, les examens avec le nombre de jours restants,
   les leçons à réviser, vos règles (coucher, repas, jeux après le travail, créneau de jeu, cours) et ce que
   vous avez coché hier. Plus un examen est proche, plus il prévoit de blocs de révision.
-- **🎙️ Micro** (Dictée Safari, français) ou champ texte : « ajoute une pause à 17h », « j'ai un contrôle de
+- **🎙️ Micro** (Dictée Safari, français) ou champ texte : « ajoute une pause à 15h », « j'ai un contrôle de
   maths vendredi ». JARVIS répond à voix haute et modifie le programme ou les examens.
 - Les blocs de jeu restent 🔒 tant que tous les blocs de travail ne sont pas cochés.
 - **⏱️ J'ai du retard +15 min** décale la suite de la journée. Le coucher ne bouge pas.
