@@ -48,3 +48,15 @@ Ollama fait tourner une IA sur votre ordinateur. Il ne marche pas sur iPad.
 
 Les données (programme, examens, réglages) restent sur l'appareil. Elles ne se synchronisent pas entre
 l'iPad et un ordinateur.
+
+## Version artefact claude.ai (`artefact/index.html`)
+
+La même appli, à ouvrir dans claude.ai, sans hébergement et sans clé :
+https://claude.ai/artifact/4F4dsukjeJVu2rbCJ8cCtQ
+
+- Le cerveau de JARVIS est Claude : un artefact ne peut pas appeler Gemini.
+- Les données sont enregistrées dans votre espace privé claude.ai.
+- La voix passe par claude.ai, ou à défaut par le navigateur.
+- Le micro de la page n'existe que dans Chrome et l'appli Claude pour ordinateur. Sur iPad, utilisez la
+  touche 🎤 du clavier dans le champ de texte.
+- Pas de notifications : les alertes sont vocales et à l'écran, tant que la page est ouverte.
