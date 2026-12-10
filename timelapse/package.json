@@ -1,0 +1,8 @@
+{
+  "name": "voxel-timelapse",
+  "private": true,
+  "type": "module",
+  "description": "Génère une vidéo 9:16 « build timelapse » de style blocs (manoir cerisier).",
+  "scripts": { "render": "node render.mjs" },
+  "dependencies": { "three": "0.170.0", "playwright": "*" }
+}
