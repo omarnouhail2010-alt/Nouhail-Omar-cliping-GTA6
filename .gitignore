@@ -3,5 +3,5 @@ __pycache__/
 *.pyc
 secrets/
 clips/*.mp4
-node_modules/
+node_modules
 clips/preview_*.jpg
