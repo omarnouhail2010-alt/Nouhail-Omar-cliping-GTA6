@@ -1,0 +1,9 @@
+0.6|Voici Claude, l'intelligence artificielle créée par Anthropic.
+4.6|Tes messages, tes recherches, ton code, tes idées… tout part d'un seul point.
+9.4|Claude lit, comprend, et réfléchit avec toi.
+12.6|Dis-lui simplement ce que tu veux construire…
+15.6|et en quelques secondes, c'est prêt.
+18.0|Avec Claude Code, il écrit ton code, le teste, et le corrige.
+22.6|Il organise tes idées, analyse tes données, et rédige tes textes.
+27.6|Un seul endroit pour imaginer, construire, et découvrir.
+32.4|Claude. Par Anthropic.
